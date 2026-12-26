@@ -1,0 +1,8 @@
+{
+  "name": "Remix OLT • ONU Management Panel",
+  "description": "Real-time OLT and ONU monitoring system with multi-brand SNMP support, secure Google Sign-In authentication, database persistence, and automated a",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

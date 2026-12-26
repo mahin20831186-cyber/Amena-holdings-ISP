@@ -1,0 +1,504 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Authenticated operator profile with private PII isolated per user UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google account email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name",
+          "maxLength": 128
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Profile avatar URL",
+          "maxLength": 512
+        },
+        "role": {
+          "type": "string",
+          "enum": ["operator"],
+          "description": "Fixed user role assigned on registration",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "HubDevice": {
+      "title": "OLT Hub Device",
+      "description": "Real OLT hardware profile managed via OLT Hub Firebase sync (strictly excludes demo.local).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Document identifier",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "Name": {
+          "type": "string",
+          "description": "OLT display name",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "IP": {
+          "type": "string",
+          "description": "OLT host IP or domain (must not be demo.local)",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "Port": {
+          "type": "string",
+          "description": "Management port",
+          "maxLength": 16
+        },
+        "Community": {
+          "type": "string",
+          "description": "SNMP community string",
+          "maxLength": 128
+        },
+        "Brand": {
+          "type": "string",
+          "description": "OLT hardware vendor brand",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "Group": {
+          "type": "string",
+          "description": "POP or area group",
+          "maxLength": 64
+        },
+        "Type": {
+          "type": "string",
+          "description": "PON mode (EPON, GPON, etc.)",
+          "maxLength": 64
+        },
+        "Protocol": {
+          "type": "string",
+          "enum": ["HTTP", "HTTPS", "SNMP", "Telnet", "SSH"],
+          "description": "Management protocol",
+          "maxLength": 16
+        },
+        "Username": {
+          "type": "string",
+          "description": "OLT login username",
+          "maxLength": 128
+        },
+        "Password": {
+          "type": "string",
+          "description": "OLT login credential for authorized device polling",
+          "maxLength": 256
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "Name", "IP", "Brand", "Protocol", "createdAt", "updatedAt"]
+    },
+    "AccessConfig": {
+      "title": "Access Config",
+      "description": "Developer Admin access-gate configuration controlled by verified Developer accounts.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "salt": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "hash": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "updatedAt"]
+    },
+    "AccessUser": {
+      "title": "Access Approval Record",
+      "description": "Operator access approval status managed by Developer Admin accounts.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"],
+          "maxLength": 32
+        },
+        "ts": {
+          "type": "number"
+        },
+        "limit": {
+          "type": "number"
+        },
+        "add": {
+          "type": "boolean"
+        },
+        "edit": {
+          "type": "boolean"
+        },
+        "del": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "status", "ts", "updatedAt"]
+    },
+    "UserPermission": {
+      "title": "User Permission",
+      "description": "Per-user OLT limit and PON port access permissions.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "limit": {
+          "type": "number"
+        },
+        "add": {
+          "type": "boolean"
+        },
+        "edit": {
+          "type": "boolean"
+        },
+        "del": {
+          "type": "boolean"
+        },
+        "pons": {
+          "type": "array",
+          "description": "Allowed PON port numbers (bounded list)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "limit", "add", "edit", "del", "pons", "updatedAt"]
+    },
+    "UserLicense": {
+      "title": "User License",
+      "description": "User subscription license metadata with admin permission status and expiry tracking.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "licenseId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "INACTIVE", "DEACTIVATED", "EXPIRED", "PENDING"],
+          "maxLength": 32
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "permanent": {
+          "type": "boolean"
+        },
+        "type": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "activationDate": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "expiryDate": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "expires": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "maxOlt": {
+          "type": "number"
+        },
+        "approvedBy": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "active", "updatedAt"]
+    },
+    "SubscriberMapping": {
+      "title": "Subscriber MAC Mapping",
+      "description": "NexSync subscriber MAC-to-Name mapping scoped per owner.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "MAC": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "Name": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "MAC", "Name", "createdAt", "updatedAt"]
+    },
+    "OltDevice": {
+      "title": "OLT Device",
+      "description": "Real OLT hardware profile managed by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "brand": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "mode": { "type": "string", "maxLength": 64 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "host": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "port": { "type": "string", "maxLength": 16 },
+        "proto": { "type": "string", "enum": ["http", "https"], "maxLength": 16 },
+        "username": { "type": "string", "maxLength": 128 },
+        "location": { "type": "string", "maxLength": 256 },
+        "snmpEnabled": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["online", "offline", "unknown"], "maxLength": 32 },
+        "latencyMs": { "type": "number" },
+        "lastPingAt": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "brand", "name", "host", "proto", "snmpEnabled", "status", "createdAt", "updatedAt"]
+    },
+    "OnuDevice": {
+      "title": "ONU Device",
+      "description": "Optical Network Unit subscriber terminal synced in real time via Firestore.",
+      "type": "object",
+      "properties": {
+        "key": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 128 },
+        "onu_id": { "type": "string", "maxLength": 64 },
+        "olt": { "type": "string", "maxLength": 128 },
+        "pon": { "type": "string", "maxLength": 32 },
+        "mac": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["online", "offline", "unknown"], "maxLength": 32 },
+        "rx": { "type": "number" },
+        "tx": { "type": "number" },
+        "distance": { "type": "number" },
+        "since": { "type": "number" },
+        "seen": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["key", "ownerId", "name", "onu_id", "pon", "status", "since", "seen", "createdAt", "updatedAt"]
+    },
+    "LedgerEntry": {
+      "title": "Ledger Entry",
+      "description": "Up/Down status transition history log entry for ONUs.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "key": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 128 },
+        "pon": { "type": "string", "maxLength": 32 },
+        "from": { "type": "string", "enum": ["online", "offline", "unknown", "new"], "maxLength": 32 },
+        "to": { "type": "string", "enum": ["online", "offline", "unknown"], "maxLength": 32 },
+        "t": { "type": "number" },
+        "afterMs": { "type": "number" },
+        "rx": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "key", "name", "pon", "from", "to", "t", "afterMs", "createdAt"]
+    },
+    "AlertEvent": {
+      "title": "Alert Event",
+      "description": "Automated operational alert persisted per user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "severity": { "type": "string", "enum": ["info", "warning", "critical"], "maxLength": 32 },
+        "acknowledged": { "type": "boolean" },
+        "time": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "message", "severity", "acknowledged", "time", "createdAt", "updatedAt"]
+    },
+    "PlantMap": {
+      "title": "FTTH Plant Map",
+      "description": "Owner-scoped FTTH fiber plant diagram (OLT, TJ boxes, poles, ONUs, cables, splices) excluding demo.local.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mac": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ip": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "brand": { "type": "string", "maxLength": 64 },
+        "ponPorts": { "type": "number" },
+        "plantJson": { "type": "string", "maxLength": 900000 },
+        "updatedAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "mac", "name", "ip", "plantJson", "updatedAtMs", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private operator profile storing PII isolated by UID."
+    },
+    "/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/HubDevice" },
+      "description": "User-owned real OLT devices synced via OLT Hub Firebase bridge."
+    },
+    "/accessConfig/{configId}": {
+      "schema": { "$ref": "#/entities/AccessConfig" },
+      "description": "Main Admin gate status and verifier configuration."
+    },
+    "/accessUsers/{userKey}": {
+      "schema": { "$ref": "#/entities/AccessUser" },
+      "description": "Operator access approval queue entries."
+    },
+    "/perms/{userId}": {
+      "schema": { "$ref": "#/entities/UserPermission" },
+      "description": "Per-user OLT limits and PON port permissions."
+    },
+    "/licenses/{userId}": {
+      "schema": { "$ref": "#/entities/UserLicense" },
+      "description": "Operator license documents."
+    },
+    "/subscribers/{subId}": {
+      "schema": { "$ref": "#/entities/SubscriberMapping" },
+      "description": "Owner-scoped NexSync subscriber MAC-to-Name records."
+    },
+    "/olts/{oltId}": {
+      "schema": { "$ref": "#/entities/OltDevice" },
+      "description": "Legacy OLT hardware devices."
+    },
+    "/onus/{onuId}": {
+      "schema": { "$ref": "#/entities/OnuDevice" },
+      "description": "User-owned ONU subscriber records monitored in real time."
+    },
+    "/ledger/{entryId}": {
+      "schema": { "$ref": "#/entities/LedgerEntry" },
+      "description": "Append-only ONU up/down transition ledger entries."
+    },
+    "/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/AlertEvent" },
+      "description": "User-owned automated network alerts."
+    },
+    "/plants/{plantId}": {
+      "schema": { "$ref": "#/entities/PlantMap" },
+      "description": "User-owned FTTH optical plant diagrams keyed by owner and OLT MAC."
+    }
+  }
+}

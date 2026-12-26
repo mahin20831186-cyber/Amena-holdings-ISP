@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OLT • ONU Management Panel</title>
+<style>
+:root{--bg:#070b1c;--cd:#131a33;--ln:#232c4d;--tx:#eef2ff;--mu:#97a3c7;--ok:#22c55e;--bad:#ef4444}
+@media(prefers-color-scheme:light){:root[data-t=auto]{--bg:#eef1f8;--cd:#fff;--ln:#d7ddee;--tx:#14192e;--mu:#5d6988}}
+:root[data-t=light]{--bg:#eef1f8;--cd:#fff;--ln:#d7ddee;--tx:#14192e;--mu:#5d6988}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px system-ui,sans-serif;padding-top:env(safe-area-inset-top,0)}
+.g1{background:linear-gradient(135deg,#2563eb,#06b6d4)}.g2{background:linear-gradient(135deg,#7c3aed,#db2777)}.g3{background:linear-gradient(135deg,#059669,#22c55e)}.g4{background:linear-gradient(135deg,#dc2626,#f97316)}
+.g5{background:linear-gradient(135deg,#f59e0b,#ea580c)}.g6{background:linear-gradient(135deg,#0d9488,#06b6d4)}.g7{background:linear-gradient(135deg,#4f46e5,#60a5fa)}.g8{background:linear-gradient(135deg,#9333ea,#d946ef)}.g9{background:linear-gradient(135deg,#0284c7,#4f46e5)}
+#sb{position:fixed;left:0;top:0;bottom:0;width:260px;background:var(--cd);border-right:1px solid var(--ln);overflow-y:auto;z-index:20;padding:env(safe-area-inset-top,0) 8px 20px;transform:translateX(-100%);transition:.2s}
+#sb.o{transform:none}#sb h2{font-size:14px;margin:14px 8px;color:var(--mu)}
+#sb a{display:flex;gap:10px;align-items:center;padding:10px 10px;border-radius:12px;color:var(--tx);text-decoration:none;margin:2px 0}
+#sb a b{width:24px;height:24px;border-radius:7px;background:var(--ln);display:inline-flex;align-items:center;justify-content:center;font-size:11px;flex:none}
+#sb a.on{background:linear-gradient(135deg,#2563eb55,#9333ea55)}#sb a.on b{background:#2563eb;color:#fff}
+#ov{position:fixed;inset:0;background:#0008;z-index:15;display:none}#ov.o{display:block}
+main{padding:12px;max-width:1000px;margin:auto}
+@media(min-width:900px){#sb{transform:none}main{margin-left:280px;max-width:none;padding-right:20px}#ov{display:none!important}#mb{display:none}}
+.hd{border-radius:18px;padding:18px;color:#fff;font-weight:700;font-size:20px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.hd button,.rf{background:#ffffff40;border:0;color:#fff;border-radius:12px;width:44px;height:40px;font-size:20px}
+.st{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.st div{border-radius:16px;padding:14px 4px;text-align:center;color:#fff;font-size:13px}.st b{display:block;font-size:20px}
+.bx{background:var(--cd);border:1px solid var(--ln);border-radius:16px;padding:14px;margin:10px 0}.bx h3{margin:0 0 8px;font-size:16px}.mu{color:var(--mu)}
+.q{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.q a{border-radius:16px;padding:14px;color:#fff;text-decoration:none;min-height:96px}.q i{font-style:normal;font-size:26px;display:block}.q b{display:block;margin-top:6px}.q small{opacity:.9}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--ln)}.kv:last-child{border:0}.kv span:first-child{color:var(--mu)}
+.bt{border:0;border-radius:12px;padding:10px 14px;color:#fff;font:inherit;font-weight:600;margin:3px 3px 3px 0;cursor:pointer}.ol{background:none;border:1px solid var(--ln);color:var(--tx)}
+.ch{display:inline-block;border:1px solid var(--ln);border-radius:99px;padding:5px 12px;margin:3px 3px 3px 0;font-size:13px}.ch.on{background:#2563eb;border-color:#2563eb;color:#fff}
+input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font:inherit;margin:4px 0}
+.sec{font-size:12px;letter-spacing:.08em;color:var(--mu);margin:16px 4px 6px;text-transform:uppercase}
+.tb{width:100%;border-collapse:collapse;font-size:13px}.tb th,.tb td{text-align:left;padding:7px 5px;border-bottom:1px solid var(--ln)}
+.sw{display:inline-block;width:40px;height:22px;border-radius:11px;background:#2563eb;position:relative;vertical-align:middle}.sw:after{content:"";position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff}
+.bd{padding:2px 8px;border-radius:7px;font-size:12px;color:#fff}.on-b{background:var(--ok)}.off-b{background:var(--bad)}
+.num{display:inline-flex;width:26px;height:26px;border-radius:8px;align-items:center;justify-content:center;background:#7c3aed;color:#fff;font-weight:700;margin-right:8px}
+pre{background:#000;color:#9ef0b0;padding:10px;border-radius:10px;min-height:60px;white-space:pre-wrap}
+.lg{height:28px;max-width:84px;object-fit:contain;background:#fff;border-radius:6px;padding:2px 4px;vertical-align:middle;margin-right:8px}.bl{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.bl div{background:var(--bg);border:1px solid var(--ln);border-radius:12px;padding:10px;text-align:center;font-size:12px}.bl img{height:34px;max-width:100%;object-fit:contain;background:#fff;border-radius:6px;padding:3px 6px;display:block;margin:0 auto 6px}.bl small{color:var(--mu);display:block}.dv{height:90px;object-fit:contain;display:block;margin:6px auto}
+.sq{display:inline-block;padding:2px 8px;border-radius:7px;color:#fff;font-size:12px;font-weight:600}.row{cursor:pointer}.row:hover{background:var(--ln)}.tw{overflow-x:auto}textarea{width:100%;min-height:90px;padding:10px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font:12px monospace}.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:8px 0}.bar i{display:block}
+body{padding-bottom:88px}
+.bn{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--cd);border-top:1px solid var(--ln);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px));z-index:20}
+.bn a{flex:1;text-align:center;font-size:12px;color:var(--mu);text-decoration:none;letter-spacing:.5px}.bn a i{display:block;font-style:normal;font-size:18px;width:64px;margin:0 auto 2px;border-radius:14px;padding:3px 0}.bn a.on{color:var(--tx);font-weight:700}.bn a.on i{background:#2563eb55}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#333;color:#fff;padding:10px 18px;border-radius:20px;font-size:13px;max-width:86%;text-align:center;opacity:0;transition:opacity .25s;z-index:60;pointer-events:none}
+.md{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}.md.sheet{align-items:flex-end;padding:0}
+.md>div{background:var(--cd);color:var(--tx);border-radius:26px;padding:20px;width:100%;max-width:460px;max-height:90vh;overflow:auto}.md.sheet>div{border-radius:26px 26px 0 0;max-width:none}
+.mh{font-size:20px;font-weight:700;margin-bottom:10px}.dt{margin:4px 0 10px;font-size:24px}
+.tabs{display:flex;border-bottom:1px solid var(--ln);margin-bottom:12px}.tabs span{flex:1;text-align:center;padding:12px;color:var(--mu);font-weight:600;cursor:pointer}.tabs span.on{color:#06b6d4;border-bottom:3px solid #06b6d4}
+.ab{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:16px;border-radius:14px;border:0;color:#fff;font-weight:700;margin:8px 0;font-size:15px;cursor:pointer}
+.ab2{width:100%;padding:14px;border-radius:26px;border:2px solid var(--ln);background:transparent;color:#2196f3;font-weight:700;margin-top:10px;font-size:15px}
+.g2c{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.g2c .ab{margin:0}
+.hero{background:linear-gradient(135deg,#2e3a9e,#5468e0);border-radius:22px;padding:16px;color:#fff;margin-bottom:12px}.hr{display:flex;gap:12px;align-items:center;margin-bottom:12px}.hi{background:#2196f3;border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:20px}.fx{flex:1}.hb{display:block;font-size:22px}.hero small{opacity:.8}
+.g3c{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.gl{background:rgba(255,255,255,.16);border-radius:14px;padding:10px}.gl b{display:block;font-size:20px;margin-top:4px}
+.fl{display:flex;gap:8px;align-items:center;margin-bottom:8px}.fl select{flex:1;margin:0}.ib{border:1px solid var(--ln);background:var(--cd);color:var(--tx);border-radius:14px;width:46px;height:46px;font-size:18px}
+.cr{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}.cd{display:flex;gap:12px;align-items:center;background:var(--cd);border:1px solid var(--ln);border-radius:18px;padding:12px;margin:8px 0}.ti{width:52px;height:40px;object-fit:contain}
+.tl{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tile{background:var(--cd);border:1px solid var(--ln);border-radius:22px;padding:18px;min-height:130px;display:flex;flex-direction:column;justify-content:space-between;color:var(--tx);text-decoration:none}.tile b{font-size:17px}
+.stp{background:var(--cd);border:1px solid var(--ln);border-radius:24px;padding:16px;margin:10px 0}.stp.off{opacity:.6}.stp.ok{border:2px solid #2196f3}
+.pl{max-height:50vh;overflow:auto}.ra{display:flex;align-items:center;gap:14px;padding:12px 4px;font-size:16px}.rd{width:22px;height:22px;border-radius:50%;border:2px solid var(--mu);flex:none}.rd.on{border:7px solid #2196f3}
+.mr{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}.tb{background:none;border:0;color:#2196f3;font-weight:700;font-size:15px;padding:10px 14px}
+.sg{display:flex;border:1px solid var(--mu);border-radius:30px;overflow:hidden;margin:8px 0}.sg span{flex:1;text-align:center;padding:14px 6px;font-weight:600;cursor:pointer}.sg span.on{background:#2563eb44}
+.fl2{display:block;margin:8px 0}.fl2>span{font-size:12px;color:var(--mu)}.pw{display:flex;gap:6px}.pw button{border:0;background:none;font-size:20px;color:var(--mu)}
+.con{background:var(--bg);border-radius:14px;padding:12px;font:12px monospace;min-height:120px;max-height:260px;overflow:auto}.lt{font-weight:700}.lt.READY,.lt.INFO{color:#2196f3}.lt.OK{color:#22c55e}.lt.WARN{color:#f59e0b}.lt.ERROR{color:#ef4444}
+.trr{display:flex;gap:14px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--ln);cursor:pointer}.trr:last-child{border:0}.trr i{font-style:normal;width:44px;height:44px;border-radius:50%;background:#2563eb33;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}.trr span{flex:1}
+.sw.off{background:#64748b}.sw.off:after{right:auto;left:3px}
+</style></head><body>
+<div id="ov" onclick="tg()"></div><aside id="sb"></aside>
+<main><div class="hd g8" style="background:linear-gradient(135deg,#2563eb,#9333ea 55%,#db2777)"><span><button id="mb" onclick="tg()" style="margin-right:8px">☰</button><span id="ttl"></span></span><button class="rf" onclick="draw()" title="Refresh">⟳</button></div><div id="v"></div></main>
+<nav class=bn id=bn></nav>
+<script>
+const $=s=>document.querySelector(s);
+/* ক্রম সোর্সের মেনু অনুযায়ী; Settings সবার শেষে */
+const NAV=[
+["dash","Dashboard","📊","g1","OLT • ONU Management Panel"],
+["olts","OLT List","📡","g2","Add OLT, Add Group"],
+["ov","Overview","🏠","g3","Device & System Information"],
+["pon","PON Ports","◎","g5","PON Ports Information"],
+["up","Uplink Ports","⇅","g6","Uplink Ports Information"],
+["onu","ONU List","📋","g7","ONU Details, Filters & sort"],
+["hl","ONU Health","❤","g4","Scan, Signal quality"],
+["dn","ONU Down Detection","⬇","g8","Baseline, Online Now, Dropped"],
+["led","Ledger","📒","g5","Up/Down history, Disconnect issues"],
+["deny","ONU Deny List","🚫","g9","Remove from blacklist"],
+["auto","Autofind ONUs","🔍","g1","Unmatched ONUs Detected"],
+["dis","Disabled ONUs","⛔","g2","Disabled ONUs"],
+["mac","MAC Table","▦","g3","MAC Address Table"],
+["ppp","PPPoE Clients","🔌","g5","PPPoE User Table"],
+["brd","Boards","▤","g6","Control Board"],
+["calc","Optical Link Calculator","🧮","g7","Splitter, Distance"],
+["nx","NEXSYNC","⟳","g4","Automatic OLT Description Writer"],
+["map","FTTH Map","🗺","g8","FTTH Plant"],
+["tr","Transfer profiles","⇄","g9","Send / Receive"],
+["lim","App Limitations","🔒","g1","No limits set"],
+["set","Settings","⚙","g2","License, Appearance, Security"]];
+const kv=(a)=>a.map(k=>Array.isArray(k)?`<div class=kv><span>${k[0]}</span><span>${k[1]}</span></div>`:`<div class=kv><span>${k}</span><span>—</span></div>`).join("");
+const box=(t,b)=>`<div class=bx>${t?`<h3>${t}</h3>`:""}${b}</div>`;
+const bt=(t,c="g1")=>`<button class="bt ${c}">${t}</button>`;
+const chips=(a,on=0)=>a.map((x,i)=>`<span class="ch ${i==on?'on':''}">${x}</span>`).join("");
+const ports=(pre,n,card)=>Array.from({length:n},(_,i)=>box(`${pre}${i+1} <span class="bd on-b">Up</span>`,kv(card))).join("");
+const BR={VSOL:"EPON, GPON, GPON R",CORELINK:"EPON, EPON OLD","C-Data":"EPON FD13, GPON, EPON FD12, GPON FD12, EPON FD11",ECOM:"as C-Data",LIGHTX:"as C-Data",Huawei:"GPON",BDCOM:"EPON, EPON+, EPON NEW, GPON",Syrotech:"EPON, GPON, GPON R",DBC:"EPON, GPON, GPON R",HSGQ:"GPON, EPON",AVEIS:"GPON, EPON",Richerlink:"EPON",Airmedia:"EPON",BDPON:"EPON",TBS:"EPON",Mikrotik:"Router & Switch",Pyhome:"—",Demo:"Demo"};
+const LOGO={VSOL:"brand_vsol.webp",CORELINK:"brand_corelink.png","C-Data":"brand_cdata.png",ECOM:"brand_ecom.png",LIGHTX:"brand_lightx.png",Huawei:"brand_huawei.png",BDCOM:"brand_bdcom.webp",Syrotech:"brand_syrotech.png",DBC:"brand_dbc.png",HSGQ:"brand_hsgq.png",AVEIS:"brand_aveis.png",Richerlink:"brand_richerlink.png",Airmedia:"brand_airmedia.png",BDPON:"brand_bdpon.png",TBS:"brand_tbs.png",Mikrotik:"brand_mikrotik.png"};
+const logo=(b,c="lg")=>LOGO[b]?`<img class="${c}" src="assets/brands/${LOGO[b]}" alt="${b}" onerror="this.remove()">`:"";
+function pickBrand(sel){const b=sel.value,box=document.getElementById("bpv");if(box)box.innerHTML=logo(b)+`<span class=mu>${BR[b]||""}</span>`}
+
+let D={onus:[],ledger:[]};
+async function load(){try{const[a,b]=await Promise.all([fetch("/api/onus").then(r=>r.json()),fetch("/api/ledger").then(r=>r.json())]);D.onus=a;D.ledger=b}catch(e){}}
+const esc=x=>String(x??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const F={pon:"all",st:"all",sq:"all",sort:"name",dir:1,sel:null};
+const SQ={exc:["Excellent","#22c55e"],good:["Good","#84cc16"],warn:["Warning","#f59e0b"],crit:["Critical","#ef4444"],none:["No reading","#64748b"]};
+const sqOf=r=>r==null?"none":r>=-18?"exc":r>=-23?"good":r>=-26?"warn":"crit";
+const dur=ms=>{if(ms==null)return"—";let s=Math.max(0,ms/1000|0),d=s/86400|0,h=s%86400/3600|0,m=s%3600/60|0;return d?`${d}d ${h}h`:h?`${h}h ${m}m`:`${m}m`};
+const dtm=t=>t?new Date(t).toLocaleString():"—";
+const rxB=r=>{const k=sqOf(r),q=SQ[k];return`<span class=sq style="background:${q[1]}">${r==null?"—":r.toFixed(2)+" dBm"}</span>`};
+const stB=o=>`<span class="bd ${o.status=="online"?"on-b":o.status=="offline"?"off-b":""}" ${o.status=="unknown"?'style="background:#64748b"':""}>${esc(o.status)}</span>`;
+function setF(k,v){F[k]=v;F.sel=null;draw(true)}
+function sortBy(v){if(F.sort==v)F.dir=-F.dir;else{F.sort=v;F.dir=1}draw(true)}
+function sel(k){F.sel=F.sel==k?null:k;draw(true)}
+function ch(k,a){return a.map(([v,l])=>`<span class="ch ${F[k]==v?"on":""}" onclick="setF('${k}','${v}')">${l}</span>`).join("")}
+function parseCSV(t){const L=t.trim().split(/\r?\n/).filter(Boolean);if(L.length<2)return[];const d=L[0].includes("\t")?"\t":",";const H=L[0].split(d).map(x=>x.trim());return L.slice(1).map(l=>{const c=l.split(d),o={};H.forEach((h,i)=>o[h]=(c[i]||"").trim());return o})}
+async function doImport(){const t=$("#imp").value.trim();if(!t)return;let arr;try{arr=t[0]=="["||t[0]=="{"?JSON.parse(t):parseCSV(t)}catch(e){$("#impm").textContent="Invalid data: "+e.message;return}
+ try{const r=await fetch("/api/onus",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(arr)}).then(r=>r.json());$("#impm").textContent=r.ok?`Imported ${r.imported} ONUs`:r.error;if(r.ok){$("#imp").value="";setTimeout(()=>draw(true),600)}}catch(e){$("#impm").textContent="Server error"}}
+async function clearAll(){if(confirm("Delete all ONU data and ledger?")){await fetch("/api/onus",{method:"DELETE"});draw(true)}}
+function stats(){const o=D.onus,on=o.filter(x=>x.status=="online").length,off=o.filter(x=>x.status=="offline").length;return{olts:new Set(o.map(x=>x.olt||"—")).size,n:o.length,on,off}}
+const S={
+dash(){const t=stats(),c={exc:0,good:0,warn:0,crit:0,none:0};D.onus.forEach(x=>c[sqOf(x.rx)]++);const off=D.onus.filter(x=>x.status=="offline").sort((a,b)=>a.since-b.since);
+return `<div class=st><div class=g1><b>${t.olts}</b>OLT</div><div class=g2><b>${t.n}</b>ONU</div><div class=g3><b>${t.on}</b>Online</div><div class=g4><b>${t.off}</b>Offline</div></div>
+${t.n?box("ONU Power (dBm)",`<div class=bar>${Object.keys(c).map(k=>c[k]?`<i style="width:${c[k]/t.n*100}%;background:${SQ[k][1]}"></i>`:"").join("")}</div>${Object.keys(c).map(k=>`<div class=kv><span><span class=sq style="background:${SQ[k][1]}">${SQ[k][0]}</span></span><b>${c[k]}</b></div>`).join("")}`)+
+box(`Disconnect Issues (${off.length})`,off.length?`<div class=tw><table class=tb><tr><th>User</th><th>PON</th><th>Last RX</th><th>Dist</th><th>Offline</th></tr>${off.slice(0,10).map(o=>`<tr><td>${esc(o.name||o.onu_id)}</td><td>${esc(o.pon)}</td><td>${rxB(o.rx)}</td><td>${o.distance??"—"} m</td><td>${dur(Date.now()-o.since)}</td></tr>`).join("")}</table></div>`:`<span class=mu>No offline ONUs</span>`)+
+box("Recent Status Changes",D.ledger.length?D.ledger.slice(0,5).map(e=>`<div class=kv><span>${esc(e.name)}</span><span>${esc(e.from)} → ${esc(e.to)} · ${dtm(e.t)}</span></div>`).join(""):`<span class=mu>No changes recorded yet</span>`)
+:box("Live OLT Data Status",`<span class=mu>No ONU data yet. Open ONU List and import data, or send it to <b>POST /api/onus</b>.</span>`)}
+<div class=sec>Quick Options</div><div class=q>${NAV.slice(1).filter(n=>n[0]!="more").map(n=>`<a href="#/${n[0]}" class="${n[3]}"><i>${n[2]}</i><b>${n[1]}</b><small>${n[4]}</small></a>`).join("")}</div>`},
+olts(){return box("",`<p class=mu>No profiles set up yet. Open Settings ⚙ and sync your license first. Then tap Add + to add a device.</p>`)+
+box("Add New OLT Device",`<img class=dv src="assets/devices/device_tj_box.png" alt="OLT" onerror="this.remove()"><select onchange="pickBrand(this)"><option value="">OLT Brand</option>${Object.keys(BR).map(b=>`<option>${b}</option>`)}</select><div id=bpv style="margin:4px 0"></div><select><option value="">OLT Mode</option><option>EPON</option><option>EPON+</option><option>EPON NEW</option><option>EPON OLD</option><option>EPON FD11</option><option>EPON FD12</option><option>EPON FD13</option><option>GPON</option><option>GPON FD12</option><option>GPON R</option></select><input placeholder="OLT Name"><input placeholder="Host IP / Address"><input id=pt placeholder="Port (80)"><select id=pr onchange="document.getElementById('pt').placeholder=this.value=='https'?'Port (443)':'Port (80)'"><option value="http">HTTP</option><option value="https">HTTPS</option></select><input placeholder="Username"><input type=password placeholder="Password"><input placeholder="Location"><p class=mu>Connection: HTTP or HTTPS web panel only.</p>${bt("Add OLT","g3")}${bt("Add Group","g2")}`)+
+box("Brands &amp; Modes",`<div class=bl>${Object.entries(BR).map(([b,m])=>`<div>${logo(b,"")}<b>${b}</b><small>${m}</small></div>`).join("")}</div>`)},
+ov(){return box("",`<div class=kv><span>Connected to</span><span>—</span></div><div class=kv><span>Total ONUs</span><b>0/0</b></div>${kv(["CPU","Memory","Uptime"])}`)+
+box("Device Information",kv(["Serial Number","Hardware Version","Firmware Version","MAC Address","Device Model","BIOS Version","IP Address","System Contact","System Location","Total Memory","Total HDD","Architecture Name","Board Name","Software Created Time"]))+
+box("System Information",kv(["System Name","System Time","License ONUs Limit","License Time","User Count","Bridge Count","VLAN Count","PPPoE Connection Count"]))+
+bt("Refresh Information","g1")+bt("Disconnect from OLT","g8")+bt("Save Configuration","g3")+bt("Reboot OLT","g4")+
+box("Reboot OLT",`<p>Are you sure you want to reboot the OLT device?</p><p class=mu>Rebooting the OLT will temporarily disconnect all connections and may cause service disruption. It may take several minutes for the device to come back online. This operation cannot be undone.</p>`)},
+pon(){return box("PON Ports Information","<span class=mu>Loading...</span>")+box("PON1 <span class='bd on-b'>Up</span>",kv([["Speed","1000M Full"],"Data Transfer",["Rx Bytes","0 MB"],["Tx Bytes","0 MB"],["RX Packets","0"],["TX Packets","0"],["Errors","0"],["Collisions","0"],"Optical Transceiver",["Temp","45.1°C"],["Voltage","3.4V"],["Bias","5.9mA"],["Tx","-2.8dBm"],["λ","850nm"],["Vendor","Unknown"],["SN","Unknown"],"Real Time Traffic"]))},
+up(){return box("Uplink Ports Information","<span class=mu>Loading...</span>")+box("GE1 <span class='bd on-b'>Up</span>",kv([["Speed","1Gbps"],"Data Transfer",["Rx Bytes","0 MB"],["Tx Bytes","0 MB"],["Errors","0"],["Collisions","0"],"Optical Transceiver",["Temp","45.1°C"],["Voltage","3.4V"],["Bias","5.9mA"],["Tx","-2.8dBm"],["Rx","-2.7dBm"],["λ","850nm"],["Vendor","6COM"],["SN","6CBD123"],"Real Time Traffic"]))+
+box("Real Time Traffic - GE1",kv([["","Connecting..."],["Rx (Download)","0.00 Mbps"],["Tx (Upload)","0.00 Mbps"]]))},
+onu(){let L=D.onus.slice();const pons=[...new Set(L.map(x=>x.pon).filter(x=>x!=null))].sort();
+ L=L.filter(x=>(F.pon=="all"||String(x.pon)==F.pon)&&(F.st=="all"||x.status==F.st)&&(F.sq=="all"||sqOf(x.rx)==F.sq));
+ const g=(o,k)=>k=="name"?String(o.name||o.onu_id||"").toLowerCase():k=="rx"?(o.rx??-999):k=="distance"?(o.distance??-1):k=="since"?o.since:String(o.onu_id||"");
+ L.sort((a,b)=>{const x=g(a,F.sort),y=g(b,F.sort);return(x>y?1:x<y?-1:0)*F.dir});
+ const ex=["key","seen","since","name","onu_id","olt","pon","mac","status","rx","tx","distance"];
+ const d=F.sel&&D.onus.find(o=>o.key==F.sel);
+ const th=(k,l)=>`<th onclick="sortBy('${k}')" style="cursor:pointer">${l}${F.sort==k?(F.dir>0?" ▲":" ▼"):""}</th>`;
+ return box("",`<b>PON</b> ${ch("pon",[["all","All"],...pons.map(x=>[String(x),"PON "+esc(x)])])}<br><b>Status</b> ${ch("st",[["all","All"],["online","Online"],["offline","Offline"]])}<br><b>Signal</b> ${ch("sq",[["all","All"],["exc","Excellent"],["good","Good"],["warn","Warning"],["crit","Critical"],["none","No reading"]])}<p class=mu>Excellent ≥ -18 · Good ≥ -23 · Warning ≥ -26 dBm · ${L.length}/${D.onus.length} ONUs</p>`)+
+ box("ONU List",L.length?`<div class=tw><table class=tb><tr>${th("name","User")}${th("onu","ONU ID")}<th>PON</th><th>Status</th>${th("rx","RX power")}${th("distance","Distance")}${th("since","Since")}</tr>${L.map(o=>`<tr class=row onclick="sel('${esc(o.key).replace(/'/g,"&#39;")}')"><td>${esc(o.name||"—")}</td><td>${esc(o.onu_id||"—")}</td><td>${esc(o.pon??"—")}</td><td>${stB(o)}</td><td>${rxB(o.rx)}</td><td>${o.distance==null?"—":o.distance+" m"}</td><td>${dur(Date.now()-o.since)}</td></tr>`).join("")}</table></div>`:`<span class=mu>${D.onus.length?"No ONUs match the filters":"No ONUs found. Import data below."}</span>`)+
+ (d?box("ONU Details",kv([["User",esc(d.name||"—")],["ONU ID",esc(d.onu_id||"—")],["OLT",esc(d.olt||"—")],["PON",esc(d.pon??"—")],["MAC Address",esc(d.mac||"—")],["Status",stB(d)],[d.status=="offline"?"Offline for":"Online for",dur(Date.now()-d.since)],["Status since",dtm(d.since)],["RX power",rxB(d.rx)],["TX power",d.tx==null?"—":d.tx+" dBm"],["Signal quality",SQ[sqOf(d.rx)][0]],["Distance",d.distance==null?"—":d.distance+" m"],["Last update",dtm(d.seen)],...Object.keys(d).filter(k=>!ex.includes(k)).map(k=>[esc(k),esc(d[k])])])+`<div class=sec>Status history</div>`+(D.ledger.filter(e=>e.key==d.key).slice(0,10).map(e=>`<div class=kv><span>${esc(e.from)} → ${esc(e.to)}</span><span>${dtm(e.t)}</span></div>`).join("")||`<span class=mu>No changes recorded</span>`)):"")+
+ box("Import ONU data",`<p class=mu>Paste CSV (with a header row) or JSON. Columns: name, onu_id, pon, mac, status, rx (dBm), distance (m), olt. Re-importing updates users and logs any status change in the Ledger.</p><textarea id=imp placeholder="name,onu_id,pon,mac,status,rx,distance&#10;..."></textarea><div id=impm class=mu></div>${bt("Import","g3").replace("<button",'<button onclick="doImport()"')}${bt("Refresh","g1").replace("<button",'<button onclick="draw(true)"')}${bt("Delete all data","g4").replace("<button",'<button onclick="clearAll()"')}`)},
+
+led(){const E=D.ledger,off=D.onus.filter(x=>x.status=="offline").sort((a,b)=>a.since-b.since);
+ return box(`Disconnect Issues (${off.length})`,off.length?`<div class=tw><table class=tb><tr><th>User</th><th>ONU</th><th>PON</th><th>Last RX</th><th>Distance</th><th>Offline</th></tr>${off.map(o=>`<tr><td>${esc(o.name||"—")}</td><td>${esc(o.onu_id||"—")}</td><td>${esc(o.pon??"—")}</td><td>${rxB(o.rx)}</td><td>${o.distance==null?"—":o.distance+" m"}</td><td>${dur(Date.now()-o.since)}</td></tr>`).join("")}</table></div>`:`<span class=mu>No offline ONUs</span>`)+
+ box(`Ledger (${E.length})`,E.length?`<div class=tw><table class=tb><tr><th>Time</th><th>User</th><th>PON</th><th>Change</th><th>After</th><th>RX</th></tr>${E.slice(0,200).map(e=>`<tr><td>${dtm(e.t)}</td><td>${esc(e.name)}</td><td>${esc(e.pon??"—")}</td><td>${esc(e.from)} → ${esc(e.to)}</td><td>${dur(e.afterMs)}</td><td>${rxB(e.rx)}</td></tr>`).join("")}</table></div>`:`<span class=mu>No status changes recorded yet. Each import compares with the previous data.</span>`)},
+hl(){return box("ONU Health",`<span class=mu>Scanning ONUs…</span><br><span class=mu>No ONUs found</span>`)+box("Filters &amp; sort",`${bt("Reset","g2")}${bt("Scan","g3")}<p class=mu>Optics are read per PON, so scanning one port is far quicker than all of them.</p><div class=sec>Sort by</div>${chips(["RX power","Temperature"])}${chips(["Worst first","Best first"])}<br>${bt("Show results","g1")}`)},
+dn(){return box("PON",`<span class=mu>Monitoring...</span><br>${bt("START","g3")}${bt("RESET","g4")}${kv([["Baseline","0"],["Online Now","0"],["Dropped","0"],["Duration","00:00"]])}<p class=mu>Press Start to begin monitoring</p>`)},
+deny(){return box("ONU Deny List",`<span class=mu>No blacklisted ONUs</span><br>${bt("Remove from blacklist","g4")}`)+box("",kv([["ONU01/01","00:00:00:00:00:00"],["Port","EPON0/1:1"],["","Reject"]]))},
+auto(){return box("Unmatched ONUs",`<p>Unmatched ONUs Detected: <b>0</b></p><table class=tb><tr><th>#</th><th>Interface</th><th>MAC</th><th>Port</th></tr></table>${bt("Copy All","g1")}`)+box("Autofind ONUs","<span class=mu>No ONUs found</span>")},
+dis(){return box("Disabled ONUs","<span class=mu>No ONUs found</span>")},
+mac(){return box("MAC Address Table",`<table class=tb><tr><th>#</th><th>MAC Address</th><th>Port</th></tr></table>${bt("Copy All","g1")}`)+box("",`<p>Total: 0</p><table class=tb><tr><th>VLAN</th><th>MAC Address</th><th>Type</th><th>Port ID</th></tr></table>`)},
+ppp(){return box("PPPoE Clients",`${chips(["All","Online","Offline","Disabled"])}<br><span class=mu>No PPPoE Clients found</span>`)+
+box("PPPoE Name <span class='bd on-b'>Online</span>",kv([["Address","192.168.1.2"],["Service","pppoe"],["Download","0 B"],["Upload","0 B"],["Password","N/A"],["MAC","AA:BB:CC:DD:EE:FF"],["Uptime","1d 2h 30m"],["Last Caller ID","AA:BB:CC:DD:EE:FF"],["Last Logged Out","1970-01-01"],["Downtime","0s"],["Profile","pppoe"],["MAC Vendor","Loading..."]]))+
+box("PPPoE User Table",`<input placeholder="Find &amp; Replace (across all interfaces)">${bt("Apply","g1")}<table class=tb><tr><th>#</th><th>Username</th><th>MAC</th><th>Port</th></tr></table>${bt("Copy All","g1")}`)+
+box("PPPoE Details",`${kv(["Status"])}<div class=sec>Available Actions</div><div class=sec>Real Time Traffic</div>${bt("CLOSE","g2")}`)},
+brd(){return box("Boards",`<p class=mu>Control Board</p><span class=mu>No ONUs found</span>`)},
+calc(){return box("Optical Link Calculator",`<div class=sec>Splitter</div><input placeholder="Splitter"><div class=sec>Distance</div><input placeholder="Distance">${bt("Calculate","g3")}<div class=sec>Results</div>${kv([["FBT Splitter Ratio: 5","Output Power: -16.3 dBm"],["FBT Splitter Ratio: 95","Output Power: -5.7 dBm"]])}${bt("Calculate","g3")}<div class=sec>Results</div>${kv([["Total Loss","3.5 dB"],["Receive Power","-8.5 dBm"]])}`)},
+nx(){return box("NEXSYNC VSOL <span class='bd on-b'>EPON</span>",`<span class=mu>Automatic OLT Description Writer</span>`)+
+box(`<span class=num>1</span>Retrieve MAC Addresses`,`<p class=mu>Identify all connected devices from your OLT network.</p>${bt("Start","g3")}${bt("SHOW","g7")}`)+
+box(`<span class=num>2</span>Match PPPoE Sessions`,`<p class=mu>Match detected devices with their active subscriber accounts.</p>Match on: ${bt("Start","g3")}${chips(["PPPoE","Unmatched"])}`)+
+box(`<span class=num>3</span>Write ONU Descriptions`,`<p class=mu>Sync subscriber details back to the OLT for better organization.</p>Write to: <br>Multi User processing: ${chips(["Random","Count Total"])}<br>ONUs already named: ${chips(["Skip","Write all"])}<p class=mu>Skip leaves an ONU alone when its description is already the one it would get. The OLT's ONU list is read first to see.</p>${bt("Start","g3")}`)+
+box("Console Output",`<pre></pre>${bt("Copy","g1")}${bt("Clear","g2")}`)+
+box("NEXSYNC Settings",`<b>Profile</b><input>${bt("Delete","g4")}${bt("Save as","g1")}<div class=sec>Data Source</div>${chips(["MikroTik","Portal"])}<p class=mu>Data is read through the OLT web panel (HTTP/HTTPS).</p><input placeholder="22"><input placeholder="500"><div class=sec>MikroTik Connection</div><p class=mu>RouterOS API (port 8728) or REST API (RouterOS 7.1+) must be enabled.</p><b>API Mode</b> ${chips(["RouterOS API","REST API"])}<input placeholder="8728"><input placeholder="443"><div class=sec>Portal Connection</div>${bt("Cancel","g2")}${bt("Save","g3")}`)+
+box("Permanent License Required",`<p class=mu>NEXSYNC is available exclusively for permanent license holders. Your current plan is a timed license, which does not include the NEXSYNC automatic OLT description writer. Please upgrade to a permanent license to unlock NEXSYNC and other premium features. Contact support to upgrade your license.</p>${bt("Got it","g1")}`)},
+map(){return box("FTTH Map",`<span class=mu>FTTH Plant (সোর্সে Compose মডিউল: PlantActivity)</span>`)},
+tr(){return box("Transfer profiles",`${bt("Send","g1")}${bt("Receive","g3")}<p class=mu>Profiles carry their passwords. Files and text are scrambled, not encrypted, so share them only with people you trust. The Amena Holdings Windows app reads and writes the same files and text.</p>`)+box("Select OLTs to include","<span class=mu>No saved OLT profiles. Add OLTs first.</span>")},
+lim(){return box("App Limitations",`${bt("Reset","g2")}<p class=mu>Every switch below takes something away. Turn one on and that part of the app disappears for whoever is holding the phone.</p>`)},
+set(){const r=(a,b)=>`<div class=kv><span><b style="color:var(--tx)">${a}</b><br>${b}</span><span></span></div>`;
+return box("Not signed in",`<span class=mu>Sign in to sync your license</span>${kv([["License Status","Inactive"]])}${bt("Get License","g1")}${bt("Sign Out","g2")}`)+
+`<div class=sec>Appearance</div>`+box("",`<div class=kv><span>Dark Mode<br><small class=mu>Enable or disable dark theme</small></span><span class=sw onclick="th()"></span></div>`)+
+`<div class=sec>Configuration</div>`+box("",r("Network Timeout","20 seconds")+r("Default PON Port","Select default filter")+r("OLT Card Subtitle","IP address"))+
+`<div class=sec>Features &amp; Advanced</div>`+box("",r("Speak Mode","Long press ONU description for voice announcements")+r("Mikrotik Power Warnings","Both TX &amp; RX Warnings"))+
+`<div class=sec>Access</div>`+box("",r("App Limitations","No limits set"))+`<div class=sec>Security</div>`+box("",r("Set Master Password","Lock settings and OLT management"))+
+`<div class=sec>System</div>`+box("",r("Transfer profiles","Send to or receive from another phone or the Windows app")+r("About Amena Holdings","Version, licence and support contacts")+r("Check for Updates","Check for the latest available version")+r("Delete All OLT Profiles",""))+
+box("Select the default PON port to display when opening the ONU List",chips(["All PON Ports",...Array.from({length:16},(_,i)=>"PON "+(i+1))]))+
+box("Amena Holdings",`<span class=mu>Developed by Nexel Solution</span><br>${bt("LICENSE","g1")}${bt("Support","g3")}`)}};
+/* ===== v2: screens from the reference screenshots (no demo data) ===== */
+NAV.push(["more","Advanced Diagnostics","•••","g1","Uplink, PON, MAC, Down, Health, Deny, Map, NEXSYNC"]);
+const LS={g(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},s(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const CFG=()=>Object.assign({epon:true,mtw:"Both TX & RX Warnings",pon:"all",timeout:20,sub:"IP address",speak:false,lim:{}},LS.g("cfg",{}));
+const setCfg=(k,v)=>{const c=CFG();c[k]=v;LS.s("cfg",c)};
+F.pon=CFG().pon;F.q="";F.fp=false;F.sh=false;
+const isDark=()=>{const t=document.documentElement.dataset.t;const lt=window.matchMedia?matchMedia("(prefers-color-scheme: light)").matches:false;return t=="dark"||(t!="light"&&!lt)};
+function toast(m){let t=document.getElementById("toast");if(!t){t=document.createElement("div");t.id="toast";t.className="toast";document.body.appendChild(t)}t.textContent=m;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity=0,2800)}
+function modal(h,c){let m=document.getElementById("md");if(!m){m=document.createElement("div");m.id="md";m.onclick=e=>{if(e.target==m)closeM()};document.body.appendChild(m)}m.className="md "+(c||"");m.innerHTML=`<div>${h}</div>`;m.style.display="flex"}
+function closeM(){const m=document.getElementById("md");if(m)m.style.display="none"}
+const NEED="needs a live OLT connection, and no OLT connector is active yet";
+const abtn=(t,c,i,f)=>`<button class=ab style="background:${c}" onclick="${f}"><span>${i}</span> ${t}</button>`;
+function bnav(k){const b=document.getElementById("bn");if(!b)return;const a=[["ov","Overview","◉"],["onu","ONU List","☰"],["more","More","•••"]];const on=k=="dash"?null:(k=="ov"||k=="onu")?k:"more";b.innerHTML=a.map(([v,l,i])=>`<a href="#/${v}" class="${on==v?"on":""}"><i>${i}</i>${l}</a>`).join("")}
+function th(){const v=isDark()?"light":"dark";document.documentElement.dataset.t=v;try{localStorage.setItem("t",v)}catch(e){}}
+
+/* ---- App limitations ---- */
+const LIMS=[["act","ONU actions","Reboot, Port VLAN, Factory Default, Blacklist"],["olt","Add / delete OLT","Hides the OLT form and delete buttons"],["nx","NEXSYNC","Hides the NEXSYNC tools"],["tr","Transfer profiles","Hides send and receive"]];
+const limOn=k=>!!CFG().lim[k];
+const limN=()=>LIMS.filter(l=>limOn(l[0])).length;
+const locked=t=>box(t,`<span class=mu>This part is switched off in App Limitations.</span>`);
+function limT(k){const L=CFG().lim;L[k]=!L[k];setCfg("lim",L);draw(true)}
+function limR(){setCfg("lim",{});draw(true)}
+
+/* ---- generic radio dialog ---- */
+let PK;
+function pickD(title,desc,opts,cur,fn){PK={fn,o:opts,v:cur};modal(`<h2 class=dt>${title}</h2>${desc?`<p class=mu>${desc}</p>`:""}<div class=pl>${opts.map(([v,l],i)=>`<label class=ra onclick="pickS(this,${i})"><span class="rd ${String(v)==String(cur)?"on":""}"></span>${l}</label>`).join("")}</div><div class=mr><button class=tb onclick=closeM()>Cancel</button><button class=tb onclick="PK.fn(PK.v);closeM()">Save</button></div>`)}
+function pickS(el,i){PK.v=PK.o[i][0];document.querySelectorAll("#md .rd").forEach(e=>e.classList.remove("on"));el.querySelector(".rd").classList.add("on")}
+
+/* ---- ONU list ---- */
+function ponList(){return [...new Set(D.onus.map(x=>x.pon).filter(x=>x!=null&&x!==""))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}))}
+function baseL(){const q=F.q.trim().toLowerCase();return D.onus.filter(x=>(F.pon=="all"||String(x.pon)==F.pon)&&(!q||[x.name,x.onu_id,x.mac,x.olt].some(v=>String(v??"").toLowerCase().includes(q))))}
+function listHTML(){const B=baseL(),c=CFG();let L=B.filter(x=>(F.st=="all"||x.status==F.st)&&(F.sq=="all"||sqOf(x.rx)==F.sq));
+ const g=(o,k)=>k=="name"?String(o.name||o.onu_id||"").toLowerCase():k=="rx"?(o.rx??-999):k=="distance"?(o.distance??-1):k=="since"?o.since:String(o.onu_id||"");
+ L.sort((a,b)=>{const x=g(a,F.sort),y=g(b,F.sort);return(x>y?1:x<y?-1:0)*F.dir});F.L=L;
+ const n=s=>B.filter(x=>x.status==s).length,chip=(v,l,k)=>`<span class="ch ${F.st==v?"on":""}" onclick="setF('st','${v}')">${l} ${k}</span>`;
+ return `<div class=cr>${chip("all","All",B.length)}${chip("online","Online",n("online"))}${chip("offline","Offline",n("offline"))}</div>`+(L.length?L.map((o,i)=>`<div class="cd row" onclick="onuM(${i})" ontouchstart="lpS(${i})" ontouchend="lpE()" ontouchmove="lpE()"><img class=ti src="assets/devices/device_onu.webp" alt="" onerror="this.remove()"><div class=fx><b>${esc(o.name||o.onu_id||"—")}</b><div class=mu>${esc(o.onu_id||"")}${o.pon!=null&&o.pon!==""?" · PON "+esc(o.pon):""}</div><div class=mu>${c.epon?rxB(o.rx)+" ":""}${o.distance==null?"":o.distance+" m · "}${dur(Date.now()-o.since)}</div></div>${stB(o)}</div>`).join(""):`<span class=mu>${D.onus.length?"No ONUs match":"No ONUs found. Import data below."}</span>`)}
+function lpS(i){if(!CFG().speak)return;F.lt=setTimeout(()=>{const o=F.L[i];if(o&&window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(String(o.name||o.onu_id||"")))},600)}
+function lpE(){clearTimeout(F.lt)}
+const ACT=["Reboot ONU","Port VLAN","ONU MAC Table","ONU Port Status","ONU Factory Default","Add to Blacklist"];
+const ACOL=[["#ff9800","↻"],["#2196f3","⛶"],["#4caf50","≡"],["#9c27b0","⌨"],["#e53935","⟲"],["#5d4037","⊘"]];
+function onuM(i,t){if(i!=null&&F.L[i])F.mk=F.L[i].key;const o=D.onus.find(x=>x.key==F.mk);if(!o)return;t=t||"info";
+ const H=`<div class=mh>ONU Details: ${esc(o.name||o.onu_id||"—")}</div><div class=tabs><span class="${t=="info"?"on":""}" onclick="onuM(null,'info')">Info</span><span class="${t=="act"?"on":""}" onclick="onuM(null,'act')">Action</span></div>`;
+ const ex=["key","seen","since","name","onu_id","olt","pon","mac","status","rx","tx","distance"];
+ const info=kv([["User",esc(o.name||"—")],["ONU ID",esc(o.onu_id||"—")],["OLT",esc(o.olt||"—")],["PON",esc(o.pon??"—")],["MAC Address",esc(o.mac||"—")],["Status",stB(o)],[o.status=="offline"?"Offline for":"Online for",dur(Date.now()-o.since)],["Status since",dtm(o.since)],["RX power",rxB(o.rx)],["TX power",o.tx==null?"—":o.tx+" dBm"],["Signal quality",SQ[sqOf(o.rx)][0]],["Distance",o.distance==null?"—":o.distance+" m"],["Last update",dtm(o.seen)],...Object.keys(o).filter(k=>!ex.includes(k)).map(k=>[esc(k),esc(o[k])])])+`<div class=sec>Status history</div>`+(D.ledger.filter(e=>e.key==o.key).slice(0,10).map(e=>`<div class=kv><span>${esc(e.from)} → ${esc(e.to)}</span><span>${dtm(e.t)}</span></div>`).join("")||`<span class=mu>No changes recorded</span>`)+`<button class=ab2 onclick=closeM()>Close</button>`;
+ const act=`<b>Available Actions</b>`+ACT.map((n,k)=>`<button class=ab style="background:${ACOL[k][0]}" onclick="act(${k})"><span>${ACOL[k][1]}</span> ${n}</button>`).join("")+`<button class=ab2 onclick=closeM()>Close</button>`;
+ modal(H+(t=="info"?info:act))}
+function act(k){const o=D.onus.find(x=>x.key==F.mk);if(!o)return;if(limOn("act")){toast("Switched off in App Limitations");return}
+ if(k==5){const d=LS.g("deny",[]);if(!d.some(x=>x.key==o.key)){d.push({key:o.key,name:o.name,onu_id:o.onu_id,pon:o.pon,t:Date.now()});LS.s("deny",d)}toast("Added to this app's blacklist (not sent to the OLT)");return}
+ toast(ACT[k]+" "+NEED)}
+function unDeny(i){const d=LS.g("deny",[]);d.splice(i,1);LS.s("deny",d);draw(true)}
+
+/* ---- OLT profiles ---- */
+function addOlt(){if(limOn("olt"))return;const v=id=>document.getElementById(id).value.trim();const o={id:Date.now(),brand:v("o_b"),mode:v("o_m"),name:v("o_n"),host:v("o_h"),port:v("o_p"),proto:v("o_r"),user:v("o_u"),pass:document.getElementById("o_w").value,loc:v("o_l")};
+ if(!o.brand||!o.name||!o.host){toast("OLT Brand, OLT Name and Host are required");return}
+ const O=LS.g("olts",[]);O.push(o);LS.s("olts",O);draw(true);toast("OLT added")}
+function delOlt(i){if(limOn("olt"))return;if(!confirm("Delete this OLT profile?"))return;const O=LS.g("olts",[]);O.splice(i,1);LS.s("olts",O);draw(true)}
+function delAllOlt(){if(limOn("olt"))return;if(confirm("Delete all OLT profiles?")){LS.s("olts",[]);draw(true)}}
+
+/* ---- Overview buttons ---- */
+function ovB(){modal(`<h2 class=dt>Reboot OLT</h2><p>Are you sure you want to reboot the OLT device?</p><p class=mu>Rebooting the OLT will temporarily disconnect all connections and may cause service disruption. It may take several minutes for the device to come back online. This operation cannot be undone.</p><div class=mr><button class=tb onclick=closeM()>Cancel</button><button class=tb onclick="closeM();toast('Reboot OLT '+NEED)">Reboot</button></div>`)}
+
+/* ---- Transfer profiles ---- */
+const enc=o=>"AMENA#"+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+const dec=t=>{t=t.trim();if(t.startsWith("AMENA#"))t=decodeURIComponent(escape(atob(t.slice(6))));const j=JSON.parse(t);return Array.isArray(j)?j:j.olts||[]};
+const trRow=(i,t,s,f)=>`<div class=trr onclick="${f}"><i>${i}</i><span><b>${t}</b><br><small class=mu>${s}</small></span><span style="flex:none">›</span></div>`;
+function trSel(){const O=LS.g("olts",[]);const L=[...document.querySelectorAll(".tc")].filter(c=>c.checked).map(c=>O[+c.dataset.i]).filter(Boolean);if(!L.length){toast(O.length?"Select at least one OLT":"No saved OLT profiles");return null}return L}
+async function trSend(m){const L=trSel();if(!L)return;const t=enc({olts:L});
+ if(m=="copy"){try{await navigator.clipboard.writeText(t);toast("Copied")}catch(e){toast("Copy failed")}return}
+ const f=new File([t],"amena-profiles.amena",{type:"text/plain"});
+ if(m=="share"&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:"Amena OLT profiles"})}catch(e){}return}
+ const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();toast(m=="share"?"Sharing isn't available here, file saved instead":"File saved")}
+function trImp(t){try{const L=dec(t),O=LS.g("olts",[]);let n=0;for(const o of L){if(!o||!o.name||!o.host)continue;if(O.some(x=>x.name==o.name&&x.host==o.host&&x.port==o.port))continue;O.push({...o,id:Date.now()+n});n++}LS.s("olts",O);toast(n?`Imported ${n} profile${n>1?"s":""}`:"Nothing new to import");draw(true)}catch(e){toast("That isn't a valid profile file or text")}}
+function trFile(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>trImp(String(r.result));r.readAsText(f);el.value=""}
+function trPaste(){modal(`<h2 class=dt>Paste text</h2><textarea id=trt placeholder="AMENA#..."></textarea><div class=mr><button class=tb onclick=closeM()>Cancel</button><button class=tb onclick="trImp($('#trt').value);closeM()">Import</button></div>`)}
+
+/* ---- NEXSYNC ---- */
+const NXD={src:"mikrotik",mode:"api",host:"",port:"8728",nameby:"Username",user:"",pass:"",vendor:"Umbrella",url:"",puser:"",ppass:""};
+let NXS=Object.assign({},NXD,LS.g("nxs",{}));
+const NXO={itf:"all",multi:"Random",named:"Skip",pf:"",log:[["READY","NEXSYNC ready."]],macs:null};
+const nxHas=()=>NXS.src=="mikrotik"?!!NXS.host:!!NXS.url;
+const nxLogH=()=>NXO.log.map(([t,m])=>`<div><span class="lt ${t}">[${t}]</span> ${esc(m)}</div>`).join("");
+function nxLog(t,m){NXO.log.push([t,m]);const c=document.getElementById("nxc");if(c){c.innerHTML=nxLogH();c.scrollTop=c.scrollHeight}}
+function nxSet2(k,v){NXO[k]=v;draw(true)}
+function nxMac(){const L=D.onus.filter(x=>x.mac);if(!L.length){NXO.macs={n:0,i:0};nxLog("WARN","No MAC addresses found. Import ONU data with a mac column first.")}else{const i=new Set(L.map(x=>x.pon)).size;NXO.macs={n:L.length,i};nxLog("OK",`Found ${L.length} MACs across ${i} interfaces`)}draw(true)}
+function nxShow(){const L=D.onus.filter(x=>x.mac&&(NXO.itf=="all"||String(x.pon)==NXO.itf));modal(`<h2 class=dt>MAC Addresses</h2><div class=tw><table class=tb><tr><th>User</th><th>ONU</th><th>PON</th><th>MAC</th></tr>${L.map(o=>`<tr><td>${esc(o.name||"—")}</td><td>${esc(o.onu_id||"—")}</td><td>${esc(o.pon??"—")}</td><td>${esc(o.mac)}</td></tr>`).join("")}</table></div><button class=ab2 onclick=closeM()>Close</button>`)}
+function nxPpp(){if(!nxHas()){toast("Set a data source in Settings first");return}nxLog("INFO","Connecting to "+(NXS.src=="mikrotik"?NXS.host+":"+NXS.port:NXS.url)+"...");nxLog("ERROR","The MikroTik / Portal connector is not part of this build yet, so nothing was read or written.");draw(true)}
+function nxClear(){NXO.log=[["READY","Console cleared."]];const c=document.getElementById("nxc");if(c)c.innerHTML=nxLogH()}
+async function nxCopy(){try{await navigator.clipboard.writeText(NXO.log.map(x=>`[${x[0]}] ${x[1]}`).join("\n"));toast("Copied")}catch(e){toast("Copy failed")}}
+function nxRead(){const g=id=>{const e=document.getElementById(id);return e?e.value:undefined};for(const [k,id] of [["host","nx_h"],["port","nx_p"],["user","nx_u"],["pass","nx_w"],["nameby","nx_nb"],["url","nx_url"],["puser","nx_pu"],["ppass","nx_pw"],["vendor","nx_v"]]){const v=g(id);if(v!==undefined)NXS[k]=v}}
+function nxSet(k,v){nxRead();NXS[k]=v;if(k=="mode"){if(v=="rest"&&NXS.port=="8728")NXS.port="443";if(v=="api"&&NXS.port=="443")NXS.port="8728"}nxS()}
+function eye(id){const e=document.getElementById(id);e.type=e.type=="password"?"text":"password"}
+function nxLoad(n){nxRead();NXO.pf=n;const P=LS.g("nxp",{});if(n&&P[n])NXS=Object.assign({},NXD,P[n]);nxS()}
+function nxDel(){if(!NXO.pf){toast("Choose a saved profile first");return}if(!confirm("Delete profile "+NXO.pf+"?"))return;const P=LS.g("nxp",{});delete P[NXO.pf];LS.s("nxp",P);NXO.pf="";nxS()}
+function nxSaveAs(){nxRead();const n=prompt("Profile name");if(!n)return;const P=LS.g("nxp",{});P[n]={...NXS};LS.s("nxp",P);NXO.pf=n;toast("Profile saved");nxS()}
+function nxSave(){nxRead();LS.s("nxs",NXS);closeM();toast("Settings saved");draw(true)}
+function nxS(){const s=NXS,P=LS.g("nxp",{});
+ const seg=(k,a)=>`<div class=sg>${a.map(([v,l])=>`<span class="${s[k]==v?"on":""}" onclick="nxSet('${k}','${v}')">${l}</span>`).join("")}</div>`;
+ const f=(id,l,v,t)=>`<label class=fl2><span>${l}</span><input id=${id} type=${t||"text"} value="${esc(v)}"></label>`;
+ const pw=(id,l,v)=>`<label class=fl2><span>${l}</span><div class=pw><input id=${id} type=password value="${esc(v)}"><button type=button onclick="eye('${id}')">👁</button></div></label>`;
+ const src=s.src=="mikrotik"?`<div class=sec>MikroTik Connection</div><p class=mu>RouterOS API (port 8728) or REST API (RouterOS 7.1+) must be enabled.</p><b>API Mode</b>${seg("mode",[["api","RouterOS API"],["rest","REST API"]])}${f("nx_h","Host / IP",s.host)}${f("nx_p","API Port",s.port)}<label class=fl2><span>Name ONUs by</span><select id=nx_nb>${["Username","Comment","Caller ID","Service","Profile"].map(x=>`<option ${x==s.nameby?"selected":""}>${x}</option>`).join("")}</select></label><p class=mu>Pick whichever field your secrets carry the subscriber name in.</p>${f("nx_u","Username",s.user)}${pw("nx_w","Password",s.pass)}`
+  :`<div class=sec>Portal Connection</div><label class=fl2><span>Portal Vendor</span><select id=nx_v><option ${s.vendor=="Umbrella"?"selected":""}>Umbrella</option></select></label>${f("nx_url","Portal URL",s.url)}${f("nx_pu","Username",s.puser)}${pw("nx_pw","Password",s.ppass)}`;
+ modal(`<h2 class=dt>NEXSYNC Settings</h2><div class=sec>Profile</div><select onchange="nxLoad(this.value)"><option value="">Load saved profile</option>${Object.keys(P).map(k=>`<option ${k==NXO.pf?"selected":""}>${esc(k)}</option>`).join("")}</select><div class=mr><button class=tb style="color:#d32f2f" onclick="nxDel()">Delete</button><button class=tb onclick="nxSaveAs()">Save as</button></div><div class=sec>Data Source</div>${seg("src",[["mikrotik","MikroTik"],["portal","Portal"]])}${src}<div class=mr><button class=tb onclick=closeM()>Cancel</button><button class=tb onclick="nxSave()">Save</button></div>`)}
+
+/* ---- Screens ---- */
+const TS={up:`<svg viewBox="0 0 48 48" width=56 height=56><path d="M24 3l-11 13h8v10h6V16h8z" fill="#2196f3"/><rect x="3" y="30" width="42" height="13" rx="6.5" fill="#2196f3"/><circle cx="13" cy="36.5" r="2" fill="#fff"/><circle cx="21" cy="36.5" r="2" fill="#fff"/><circle cx="29" cy="36.5" r="2" fill="#fff"/></svg>`,
+pon:`<svg viewBox="0 0 48 48" width=56 height=56><circle cx="24" cy="24" r="21" fill="#a64ac9"/><circle cx="24" cy="24" r="15" fill="var(--cd)"/><circle cx="24" cy="24" r="10" fill="#a64ac9"/><circle cx="24" cy="24" r="5" fill="var(--cd)"/><circle cx="24" cy="24" r="2.5" fill="#a64ac9"/></svg>`,
+mac:`<svg viewBox="0 0 48 48" width=56 height=56><rect x="4" y="6" width="40" height="36" rx="4" fill="#ff9800"/><rect x="4" y="6" width="40" height="8" rx="4" fill="#f57c00"/><g fill="#fff"><rect x="9" y="18" width="14" height="6" rx="1"/><rect x="26" y="18" width="13" height="6" rx="1"/><rect x="9" y="27" width="14" height="6" rx="1"/><rect x="26" y="27" width="13" height="6" rx="1"/></g></svg>`,
+dn:`<svg viewBox="0 0 48 48" width=56 height=56><circle cx="24" cy="24" r="21" fill="#f44336"/><rect x="21.5" y="10" width="5" height="17" rx="2.5" fill="#fff"/><circle cx="24" cy="34" r="3" fill="#fff"/></svg>`,
+hl:`<svg viewBox="0 0 48 48" width=56 height=56><path d="M24 42S4 29 4 16c0-6 4.500-10 10-10 4 0 8 2.500 10 6 2-3.500 6-6 10-6 5.500 0 10 4 10 10 0 13-20 26-20 26z" fill="#2196f3"/></svg>`,
+deny:`<svg viewBox="0 0 48 48" width=56 height=56><circle cx="24" cy="24" r="19" fill="none" stroke="#b71c1c" stroke-width="5"/><path d="M11 37L37 11" stroke="#b71c1c" stroke-width="5"/></svg>`,
+map:`<svg viewBox="0 0 48 48" width=56 height=56><path d="M4 12l12-5 16 6 12-5v29l-12 5-16-6-12 5z" fill="#4b4b5a"/><path d="M16 7v29M32 13v29" stroke="var(--cd)" stroke-width="2"/></svg>`,
+nx:`<svg viewBox="0 0 48 48" width=56 height=56><path d="M30 8a10 10 0 0 1 6 8l-4-1" fill="none" stroke="#9ccc65" stroke-width="3.500"/><path d="M18 8a10 10 0 0 0-6 8l4-1" fill="none" stroke="#ef5350" stroke-width="3.500"/><rect x="6" y="22" width="36" height="10" rx="2" fill="#9aa0b4"/><rect x="6" y="34" width="36" height="10" rx="2" fill="#7c8299"/><circle cx="36" cy="27" r="1.800" fill="#fff"/><circle cx="36" cy="39" r="1.800" fill="#fff"/></svg>`};
+const stepBox=(n,t,c,b)=>`<div class="stp ${c||""}"><div style="display:flex;gap:12px;align-items:center"><span class=num>${n}</span><b style="font-size:18px">${t}</b></div>${b}</div>`;
+const itfSel=(k)=>`<label class=fl2><span>Select interface</span><select onchange="nxSet2('itf',this.value)"><option value=all ${NXO.itf=="all"?"selected":""}>ALL INF</option>${ponList().map(p=>`<option value="${esc(p)}" ${String(p)==NXO.itf?"selected":""}>PON ${esc(p)}</option>`).join("")}</select></label>`;
+const segB=(k,a)=>`<div class=sg>${a.map(v=>`<span class="${NXO[k]==v?"on":""}" onclick="nxSet2('${k}','${v}')">${v}</span>`).join("")}</div>`;
+const rowS=(t,sub,on)=>`<div class="kv row" onclick="${on}"><span><b style="color:var(--tx)">${t}</b><br><small class=mu>${sub}</small></span><span>›</span></div>`;
+const rowT=(t,sub,k,v)=>`<div class=kv><span><b style="color:var(--tx)">${t}</b><br><small class=mu>${sub}</small></span><span class="sw ${v?"":"off"}" onclick="setCfg('${k}',${!v});draw(true)"></span></div>`;
+Object.assign(S,{
+more(){return `<div class=tl>${[["up","Uplink Ports"],["pon","PON Ports"],["mac","MAC Table"],["dn","ONU Down Detection"],["hl","ONU Health"],["deny","ONU Deny List"],["map","FTTH Map"],["nx","NEXSYNC"]].filter(t=>!(t[0]=="nx"&&limOn("nx"))).map(t=>`<a class=tile href="#/${t[0]}"><i>${TS[t[0]]}</i><b>${t[1]}</b></a>`).join("")}</div>`},
+onu(){const P=ponList(),sortO=[["name","User"],["onu","ONU ID"],["rx","RX power"],["distance","Distance"],["since","Since"]];
+ return `<div class=fl><select onchange="setF('pon',this.value)"><option value=all ${F.pon=="all"?"selected":""}>All PON Ports</option>${P.map(p=>`<option value="${esc(p)}" ${String(p)==F.pon?"selected":""}>PON ${esc(p)}</option>`).join("")}</select><button class=ib onclick="draw(true)">⟳</button><button class=ib onclick="F.sh=!F.sh;draw(true)">🔍</button><button class=ib onclick="F.fp=!F.fp;draw(true)">▼</button></div>`
+ +(F.sh?`<input placeholder="Search name, ONU ID, MAC" value="${esc(F.q)}" oninput="F.q=this.value;document.getElementById('ol').innerHTML=listHTML()">`:"")
+ +(F.fp?box("Filter &amp; sort",`<b>Signal</b> ${ch("sq",[["all","All"],["exc","Excellent"],["good","Good"],["warn","Warning"],["crit","Critical"],["none","No reading"]])}<p class=mu>Excellent ≥ -18 · Good ≥ -23 · Warning ≥ -26 dBm</p><b>Sort by</b><select onchange="setF('sort',this.value)">${sortO.map(([v,l])=>`<option value="${v}" ${F.sort==v?"selected":""}>${l}</option>`).join("")}</select><button class="bt g2" onclick="F.dir=-F.dir;draw(true)">${F.dir>0?"Ascending ▲":"Descending ▼"}</button>`):"")
+ +`<div id=ol>${listHTML()}</div>`
+ +box("Import ONU data",`<p class=mu>Paste CSV (with a header row) or JSON. Columns: name, onu_id, pon, mac, status, rx (dBm), distance (m), olt. Re-importing updates users and logs any status change in the Ledger.</p><textarea id=imp placeholder="name,onu_id,pon,mac,status,rx,distance&#10;..."></textarea><div id=impm class=mu></div><button class="bt g3" onclick="doImport()">Import</button><button class="bt g4" onclick="clearAll()">Delete all data</button>`)},
+deny(){const d=LS.g("deny",[]);return box("ONU Deny List",d.length?d.map((x,i)=>`<div class=kv><span>${esc(x.name||x.onu_id)}<br><small class=mu>${esc(x.onu_id||"")} · ${dtm(x.t)}</small></span><button class="bt g4" onclick="unDeny(${i})">Remove</button></div>`).join(""):`<span class=mu>No ONUs in the blacklist.</span>`)+`<p class=mu>This list is kept in this app. It does not change the OLT's own deny list.</p>`},
+ov(){const t=stats(),names=[...new Set(D.onus.map(x=>x.olt).filter(Boolean))];
+ return `<div class=hero><div class=hr><span class=hi>▦</span><div class=fx><small>Connected to</small><b class=hb>${esc(names.join(", ")||"—")}</b></div><div style="text-align:right"><small>Total ONUs</small><b class=hb>${t.on}/${t.n}</b></div></div><div class=g3c><div class=gl><small>CPU</small><b>—</b></div><div class=gl><small>Memory</small><b>—</b></div><div class=gl><small>Uptime</small><b>—</b></div></div></div>`
+ +box("Device Information",kv(["Serial Number","Hardware Version","Firmware Version","MAC Address","Device Model","BIOS Version","IP Address","System Contact","System Location","Total Memory","Total HDD","Architecture Name","Board Name","Software Created Time"]))
+ +box("System Information",kv(["System Name","System Time","License ONUs Limit","License Time","User Count","Bridge Count","VLAN Count","PPPoE Connection Count"]))
+ +`<div class=g2c>${abtn("Refresh Information","#1565c0","⟳","draw(true);toast('Refreshed')")}${abtn("Disconnect from OLT","#f44336","✕","toast('No OLT is connected')")}${abtn("Save Configuration","#4caf50","▤","toast('Save Configuration '+NEED)")}${abtn("Reboot OLT","#ff9800","⏻","ovB()")}</div>`},
+olts(){const O=LS.g("olts",[]),L=limOn("olt");
+ return (O.length?O.map((o,i)=>box(`${logo(o.brand)}${esc(o.name)} <span class=bd>Not connected</span>`,kv([["Brand / Mode",esc(o.brand)+" "+esc(o.mode||"")],["Address",esc(o.host)+(o.port?":"+esc(o.port):"")+" ("+esc(o.proto||"http")+")"],["Location",esc(o.loc||"—")]])+`<div class=g2c>${abtn("Connect","#2196f3","⚡","toast('Connect '+NEED)")}${L?"":abtn("Delete","#e53935","🗑","delOlt("+i+")")}</div>`)).join(""):box("",`<p class=mu>No OLT added yet. Fill in the form below and tap Add OLT.</p>`))
+ +(L?"":box("Add New OLT Device",`<img class=dv src="assets/devices/device_tj_box.png" alt="OLT" onerror="this.remove()"><select id=o_b onchange="pickBrand(this)"><option value="">OLT Brand</option>${Object.keys(BR).map(b=>`<option>${b}</option>`).join("")}</select><div id=bpv style="margin:4px 0"></div><select id=o_m><option value="">OLT Mode</option>${["EPON","EPON+","EPON NEW","EPON OLD","EPON FD11","EPON FD12","EPON FD13","GPON","GPON FD12","GPON R"].map(m=>`<option>${m}</option>`).join("")}</select><input id=o_n placeholder="OLT Name"><input id=o_h placeholder="Host IP / Address"><input id=o_p placeholder="Port (80)"><select id=o_r onchange="document.getElementById('o_p').placeholder=this.value=='https'?'Port (443)':'Port (80)'"><option value=http>HTTP</option><option value=https>HTTPS</option></select><input id=o_u placeholder="Username"><input id=o_w type=password placeholder="Password"><input id=o_l placeholder="Location"><p class=mu>Connection: HTTP or HTTPS web panel only.</p><button class="bt g3" onclick="addOlt()">Add OLT</button>`))
+ +box("Brands &amp; Modes",`<div class=bl>${Object.entries(BR).map(([b,m])=>`<div>${logo(b,"")}<b>${b}</b><small>${m}</small></div>`).join("")}</div>`)},
+nx(){if(limOn("nx"))return locked("NEXSYNC");const m=NXO.macs,ok=m&&m.n>0,has=nxHas();
+ return `<div class=fl><div class=fx><div style="font-size:28px;font-weight:800">NEXSYNC</div><small class=mu>Automatic OLT Description Writer</small></div><button class=ib onclick="nxS()">⚙</button></div>`
+ +stepBox(1,"Retrieve MAC Addresses",ok?"ok":"",`<p class=mu>Identify all connected devices from your OLT network.</p><button class="bt g3" onclick="nxMac()">▶ Start</button><button class="bt g7" onclick="nxShow()" ${ok?"":"disabled"}>SHOW</button>${m?`<div class=mu>${ok?`✔ Found ${m.n} MACs across ${m.i} interfaces`:"No MAC addresses found"}</div>`:""}`)
+ +stepBox(2,"Match PPPoE Sessions",has?"":"off",`<p class=mu>Match detected devices with their active subscriber accounts.</p>Match on:${itfSel()}<button class="bt g3" onclick="nxPpp()">▶ Start</button><button class="bt g7" onclick="toast('No PPPoE data yet')" ${has?"":"disabled"}>PPPoE</button><button class="bt g7" onclick="toast('No PPPoE data yet')" ${has?"":"disabled"}>Unmatched</button>${has?"":`<div class=mu>Set a data source in Settings first</div>`}`)
+ +stepBox(3,"Write ONU Descriptions","off",`<p class=mu>Sync subscriber details back to the OLT for better organization.</p>Write to:${itfSel()}Multi User processing:${segB("multi",["Random","Count Total"])}ONUs already named:${segB("named",["Skip","Write all"])}<p class=mu>Skip leaves an ONU alone when its description is already the one it would get. The OLT's ONU list is read first to see.</p><button class="bt g3" disabled>▶ Start</button><div class=mu>Waiting on Step 2</div>`)
+ +box(`Console Output <button class="tb" style="float:right" onclick="nxClear()">✕ Clear</button><button class="tb" style="float:right" onclick="nxCopy()">⧉ Copy</button>`,`<div class=con id=nxc>${nxLogH()}</div>`)},
+tr(){if(limOn("tr"))return locked("Transfer profiles");const O=LS.g("olts",[]);
+ return box("Transfer profiles",`<p class=mu>${O.length} profile${O.length==1?" is":"s are"} saved on this phone.</p>`)
+ +box("Select OLTs to include",O.length?O.map((o,i)=>`<label class=ra><input type=checkbox class=tc data-i=${i} checked style="width:auto"> ${esc(o.name)} <small class=mu>${esc(o.host)}</small></label>`).join(""):`<span class=mu>No saved OLT profiles. Add OLTs first.</span>`)
+ +`<div class=sec>Send</div>`+box("",trRow("↗","Share as file","Send a .amena file with WhatsApp, email or Drive","trSend('share')")+trRow("⬇","Save as file","Keep a backup on this phone or in Drive","trSend('save')")+trRow("⧉","Copy as text","One line to paste into a chat or into the Windows app","trSend('copy')"))
+ +`<div class=sec>Receive</div>`+box("",trRow("📂","Open a file","An .amena file or a .json backup","document.getElementById('trf').click()")+trRow("📋","Paste text","The AMENA# line copied on another phone or on the PC","trPaste()"))
+ +`<input type=file id=trf accept=".amena,.json,.txt" style="display:none" onchange="trFile(this)"><p class=mu>🔒 Profiles carry their passwords. Files and text are scrambled, not encrypted, so share them only with people you trust. The Amena Holdings Windows app reads and writes the same files and text.</p>`},
+lim(){return box("App Limitations",`<button class="bt g2" onclick="limR()">Reset</button><p class=mu>Every switch below takes something away. Turn one on and that part of the app disappears for whoever is holding the phone.</p>`)+box("",LIMS.map(l=>`<div class=kv><span><b style="color:var(--tx)">${l[1]}</b><br><small class=mu>${l[2]}</small></span><span class="sw ${limOn(l[0])?"":"off"}" onclick="limT('${l[0]}')"></span></div>`).join(""))},
+set(){const c=CFG(),mx=Math.max(16,...ponList().map(x=>+x||0));
+ return box("Not signed in",`<span class=mu>Sign in to sync your license</span>${kv([["License Status","Inactive"]])}${bt("Get License","g1")}${bt("Sign Out","g2")}`)
+ +`<div class=sec>Appearance</div>`+box("",rowT("Dark Mode","Enable or disable dark theme","dm",isDark()).replace(`onclick="setCfg('dm',${!isDark()});draw(true)"`,`onclick="th();draw(true)"`))
+ +`<div class=sec>Configuration</div>`+box("",rowS("Network Timeout",c.timeout+" seconds","pickD('Network Timeout','',[[10,'10 seconds'],[20,'20 seconds'],[30,'30 seconds'],[60,'60 seconds']],CFG().timeout,v=>{setCfg('timeout',+v);draw(true)})")
+  +rowS("Default PON Port",c.pon=="all"?"All PON Ports":"PON "+esc(c.pon),`pickD('Default PON Port','Select the default PON port to display when opening the ONU List',[['all','All PON Ports'],...Array.from({length:${mx}},(_,i)=>[String(i+1),'PON '+(i+1)])],CFG().pon,v=>{setCfg('pon',String(v));F.pon=String(v);draw(true)})`)
+  +rowS("OLT Card Subtitle",esc(c.sub),"pickD('OLT Card Subtitle','',[['IP address','IP address'],['Location','Location'],['Brand / Mode','Brand / Mode']],CFG().sub,v=>{setCfg('sub',v);draw(true)})"))
+ +`<div class=sec>Features &amp; Advanced</div>`+box("",rowT("Speak Mode","Long press ONU description for voice announcements","speak",c.speak)+rowT("Show EPON RX Power","Live Optical Power for VSOL EPON Mode","epon",c.epon)
+  +rowS("Mikrotik Power Warnings",esc(c.mtw),"pickD('Mikrotik Power Warnings','',[['Both TX & RX Warnings','Both TX & RX Warnings'],['RX Warnings only','RX Warnings only'],['TX Warnings only','TX Warnings only'],['Off','Off']],CFG().mtw,v=>{setCfg('mtw',v);draw(true)})"))
+ +`<div class=sec>Access</div>`+box("",rowS("App Limitations",limN()?limN()+" feature"+(limN()>1?"s":"")+" limited":"No limits set","location.hash='#/lim'"))
+ +`<div class=sec>Security</div>`+box("",`<div class=kv><span><b style="color:var(--tx)">Set Master Password</b><br><small class=mu>Lock settings and OLT management</small></span><span></span></div>`)
+ +`<div class=sec>System</div>`+box("",(limOn("tr")?"":rowS("Transfer profiles","Send to or receive from another phone or the Windows app","location.hash='#/tr'"))+`<div class=kv><span><b style="color:var(--tx)">About Amena Holdings</b><br><small class=mu>Version, licence and support contacts</small></span><span></span></div><div class=kv><span><b style="color:var(--tx)">Check for Updates</b><br><small class=mu>Check for the latest available version</small></span><span></span></div>`)
+ +(limOn("olt")?"":`<button class="bt g4" style="width:100%" onclick="delAllOlt()">🗑 Delete All OLT Profiles</button>`)
+ +box("Amena Holdings",`<span class=mu>Developed by Amena Holdings Ltd · Authority: Mamnun Rashid</span>`)}
+});
+
+function tg(){$("#sb").classList.toggle("o");$("#ov").classList.toggle("o")}
+function cur(){const k=location.hash.replace("#/","");if(NAV.some(n=>n[0]==k))return k;try{const s=localStorage.getItem("v");if(NAV.some(n=>n[0]==s))return s}catch(e){}return"dash"}
+async function draw(keep){const k=cur();try{localStorage.setItem("v",k)}catch(e){}
+ const n=NAV.find(x=>x[0]==k);$("#ttl").textContent=n[0]=="dash"?"OLT • ONU Management Panel":n[1];
+ $("#sb").innerHTML=`<h2>Amena Holdings</h2>`+NAV.map((x,i)=>`<a href="#/${x[0]}" class="${x[0]==k?'on':''}" onclick="$('#sb').classList.remove('o');$('#ov').classList.remove('o')"><b>${i+1}</b>${x[2]} ${x[1]}</a>`).join("");
+ bnav(k);await load();$("#v").innerHTML=S[k]();if(!keep)scrollTo(0,0)}
+try{const t=localStorage.getItem("t");if(t)document.documentElement.dataset.t=t}catch(e){}
+addEventListener("hashchange",()=>draw());if(!location.hash)location.hash="#/"+cur();draw();setInterval(()=>{if(['dash','led'].includes(cur()))draw(true)},15000);
+</script></body></html>

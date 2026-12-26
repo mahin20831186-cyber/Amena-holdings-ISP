@@ -1,0 +1,123 @@
+name: Build, Test, and Publish to GitHub Packages
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Lint, Test, and Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run linter
+        run: npm run lint
+
+      - name: Run unit tests
+        run: npm test -- --watch=false
+
+      - name: Build Angular SSR application
+        run: npm run build
+
+      - name: Upload built application artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: angular-dist
+          path: dist/app
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish to GitHub Packages
+    needs: build-and-test
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js for GitHub Packages
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@${{ github.repository_owner }}'
+
+      - name: Download built application artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: angular-dist
+          path: dist/app
+
+      - name: Prepare package manifest for GitHub Packages
+        env:
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const rootPkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const owner = String(process.env.OWNER || "").toLowerCase();
+            const repo = String(process.env.REPO || "").toLowerCase();
+            const refType = process.env.REF_TYPE;
+            const refName = String(process.env.REF_NAME || "");
+            const version =
+              refType === "tag" && /^v?\d+\.\d+\.\d+/.test(refName)
+                ? refName.replace(/^v/, "")
+                : rootPkg.version;
+            const publishPkg = {
+              name: `@${owner}/${repo}`,
+              version,
+              type: "module",
+              description: rootPkg.description || "Angular SSR application package",
+              main: "server/server.mjs",
+              repository: {
+                type: "git",
+                url: `https://github.com/${process.env.OWNER}/${process.env.REPO}.git`,
+              },
+              publishConfig: {
+                registry: "https://npm.pkg.github.com",
+              },
+            };
+            fs.writeFileSync("dist/app/package.json", JSON.stringify(publishPkg, null, 2) + "\n");
+          '
+
+      - name: Publish package to GitHub Packages
+        working-directory: dist/app
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm publish

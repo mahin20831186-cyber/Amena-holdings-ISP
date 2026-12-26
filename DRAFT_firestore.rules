@@ -1,0 +1,493 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable validation & identity primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() in ['mahin20831186@gmail.com', 'mamnun253888@gmail.com', 'faravimamnun@gmail.com'];
+    }
+
+    // Entity Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && (data.uid == request.auth.uid || isAdmin())
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() <= 128
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 512))
+        && data.role == 'operator'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHubDevice(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'Name', 'IP', 'Brand', 'Protocol', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'Name', 'IP', 'Port', 'Community', 'Brand', 'Group', 'Type', 'Protocol', 'Username', 'Password', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && (data.ownerId == request.auth.uid || isAdmin())
+        && data.Name is string && data.Name.size() >= 1 && data.Name.size() <= 128
+        && data.IP is string && data.IP.size() >= 1 && data.IP.size() <= 255
+        && data.IP != 'demo.local'
+        && (!('Port' in data) || (data.Port is string && data.Port.size() <= 16))
+        && (!('Community' in data) || (data.Community is string && data.Community.size() <= 128))
+        && data.Brand is string && data.Brand.size() >= 1 && data.Brand.size() <= 64
+        && (!('Group' in data) || (data.Group is string && data.Group.size() <= 64))
+        && (!('Type' in data) || (data.Type is string && data.Type.size() <= 64))
+        && data.Protocol in ['HTTP', 'HTTPS', 'SNMP', 'Telnet', 'SSH']
+        && (!('Username' in data) || (data.Username is string && data.Username.size() <= 128))
+        && (!('Password' in data) || (data.Password is string && data.Password.size() <= 256))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAccessConfig(data) {
+      return data.keys().hasAll(['email', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'salt', 'hash', 'enabled', 'updatedAt'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && (!('salt' in data) || (data.salt is string && data.salt.size() <= 128))
+        && (!('hash' in data) || (data.hash is string && data.hash.size() <= 256))
+        && (!('enabled' in data) || data.enabled is bool)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAccessUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'status', 'ts', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'status', 'ts', 'limit', 'add', 'edit', 'del', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.ts is number
+        && (!('limit' in data) || (data.limit is number && data.limit >= 0))
+        && (!('add' in data) || data.add is bool)
+        && (!('edit' in data) || data.edit is bool)
+        && (!('del' in data) || data.del is bool)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPerm(data) {
+      return data.keys().hasAll(['uid', 'email', 'limit', 'add', 'edit', 'del', 'pons', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'limit', 'add', 'edit', 'del', 'pons', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.limit is number && data.limit >= 0 && data.limit <= 10000
+        && data.add is bool
+        && data.edit is bool
+        && data.del is bool
+        && data.pons is list && data.pons.size() >= 1 && data.pons.size() <= 32
+        && data.pons[0] is number
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserLicense(data) {
+      return data.keys().hasAll(['uid', 'active', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'licenseId', 'email', 'displayName', 'status', 'active', 'permanent', 'type', 'activationDate', 'expiryDate', 'expires', 'maxOlt', 'approvedBy', 'updatedAt'])
+        && isValidId(data.uid)
+        && (!('licenseId' in data) || isValidId(data.licenseId))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 254))
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 128))
+        && (!('status' in data) || data.status in ['ACTIVE', 'INACTIVE', 'DEACTIVATED', 'EXPIRED', 'PENDING'])
+        && data.active is bool
+        && (!('permanent' in data) || data.permanent is bool)
+        && (!('type' in data) || (data.type is string && data.type.size() <= 32))
+        && (!('activationDate' in data) || (data.activationDate is string && data.activationDate.size() <= 64))
+        && (!('expiryDate' in data) || (data.expiryDate is string && data.expiryDate.size() <= 64))
+        && (!('expires' in data) || (data.expires is string && data.expires.size() <= 64))
+        && (!('maxOlt' in data) || (data.maxOlt is number && data.maxOlt >= 0))
+        && (!('approvedBy' in data) || (data.approvedBy is string && data.approvedBy.size() <= 254))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubscriberMapping(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'MAC', 'Name', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'MAC', 'Name', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && (data.ownerId == request.auth.uid || isAdmin())
+        && data.MAC is string && data.MAC.size() >= 1 && data.MAC.size() <= 32
+        && data.Name is string && data.Name.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOlt(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'brand', 'name', 'host', 'proto', 'snmpEnabled', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'brand', 'mode', 'name', 'host', 'port', 'proto', 'username', 'location', 'snmpEnabled', 'status', 'latencyMs', 'lastPingAt', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && (data.ownerId == request.auth.uid || isAdmin())
+        && data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 64
+        && (!('mode' in data) || (data.mode is string && data.mode.size() <= 64))
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 128
+        && data.host is string && data.host.size() >= 1 && data.host.size() <= 255
+        && (!('port' in data) || (data.port is string && data.port.size() <= 16))
+        && data.proto in ['http', 'https']
+        && (!('username' in data) || (data.username is string && data.username.size() <= 128))
+        && (!('location' in data) || (data.location is string && data.location.size() <= 256))
+        && data.snmpEnabled is bool
+        && data.status in ['online', 'offline', 'unknown']
+        && (!('latencyMs' in data) || data.latencyMs is number)
+        && (!('lastPingAt' in data) || data.lastPingAt is number)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOnu(data) {
+      return data.keys().hasAll(['key', 'ownerId', 'name', 'onu_id', 'pon', 'status', 'since', 'seen', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['key', 'ownerId', 'name', 'onu_id', 'olt', 'pon', 'mac', 'status', 'rx', 'tx', 'distance', 'since', 'seen', 'createdAt', 'updatedAt'])
+        && isValidId(data.key)
+        && isValidId(data.ownerId)
+        && (data.ownerId == request.auth.uid || isAdmin())
+        && data.name is string && data.name.size() <= 128
+        && data.onu_id is string && data.onu_id.size() <= 64
+        && (!('olt' in data) || (data.olt is string && data.olt.size() <= 128))
+        && data.pon is string && data.pon.size() <= 32
+        && (!('mac' in data) || (data.mac is string && data.mac.size() <= 32))
+        && data.status in ['online', 'offline', 'unknown']
+        && (!('rx' in data) || data.rx is number)
+        && (!('tx' in data) || data.tx is number)
+        && (!('distance' in data) || (data.distance is number && data.distance >= 0))
+        && data.since is number
+        && data.seen is number
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLedgerEntry(data) {
+      return data.keys().hasAll(['ownerId', 'key', 'name', 'pon', 'from', 'to', 't', 'afterMs', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'key', 'name', 'pon', 'from', 'to', 't', 'afterMs', 'rx', 'createdAt'])
+        && isValidId(data.ownerId)
+        && isValidId(data.key)
+        && (data.ownerId == request.auth.uid || isAdmin())
+        && data.name is string && data.name.size() <= 128
+        && data.pon is string && data.pon.size() <= 32
+        && data.from in ['online', 'offline', 'unknown', 'new']
+        && data.to in ['online', 'offline', 'unknown']
+        && data.t is number
+        && data.afterMs is number && data.afterMs >= 0
+        && (!('rx' in data) || data.rx is number)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAlert(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'message', 'severity', 'acknowledged', 'time', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'message', 'severity', 'acknowledged', 'time', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && (data.ownerId == request.auth.uid || isAdmin())
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 500
+        && data.severity in ['info', 'warning', 'critical']
+        && data.acknowledged is bool
+        && data.time is number
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Private User Profile (PII isolated)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (userId == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && (userId == request.auth.uid || isAdmin())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'email', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // OLT Hub Real OLT Devices (strictly excludes demo.local)
+    match /devices/{deviceId} {
+      allow get: if isSignedIn() && isValidId(deviceId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(deviceId)
+        && isValidHubDevice(incoming())
+        && incoming().id == deviceId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(deviceId)
+        && isValidHubDevice(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['Name', 'IP', 'Port', 'Community', 'Brand', 'Group', 'Type', 'Protocol', 'Username', 'Password', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(deviceId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Access Gate Config (Main Admin controls gate & secret verifier)
+    match /accessConfig/{configId} {
+      allow get: if isVerifiedUser() && isValidId(configId) && (configId == 'gate' || isAdmin());
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidId(configId)
+        && isValidAccessConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(configId)
+        && isValidAccessConfig(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'salt', 'hash', 'enabled', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    // Access Approval Queue (users can request pending for themselves; only Main Admin approves/rejects)
+    match /accessUsers/{userKey} {
+      allow get: if isVerifiedUser() && isValidId(userKey) && (userKey == request.auth.uid || (resource != null && existing().uid == request.auth.uid) || isAdmin());
+      allow list: if isVerifiedUser() && ((resource != null && existing().uid == request.auth.uid) || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(userKey)
+        && isValidAccessUser(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            incoming().uid == request.auth.uid
+            && incoming().email == request.auth.token.email
+            && incoming().status == 'pending'
+          )
+        );
+      allow update: if isAdmin()
+        && isValidId(userKey)
+        && isValidAccessUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'limit', 'add', 'edit', 'del', 'ts', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(userKey);
+    }
+
+    // Per-user OLT & PON Permissions
+    match /perms/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (userId == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(userId)
+        && isValidUserPerm(incoming())
+        && incoming().uid == userId
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(userId)
+        && isValidUserPerm(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'limit', 'add', 'edit', 'del', 'pons', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // User Licenses
+    match /licenses/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (userId == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserLicense(incoming())
+        && incoming().uid == userId
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            userId == request.auth.uid
+            && incoming().active == false
+            && (!('permanent' in incoming()) || incoming().permanent == false)
+            && (!('status' in incoming()) || incoming().status in ['INACTIVE', 'PENDING'])
+            && (!('maxOlt' in incoming()) || incoming().maxOlt == 0)
+            && !('expiryDate' in incoming())
+            && !('expires' in incoming())
+            && !('activationDate' in incoming())
+            && !('approvedBy' in incoming())
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserLicense(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['licenseId', 'email', 'displayName', 'status', 'active', 'permanent', 'type', 'activationDate', 'expiryDate', 'expires', 'maxOlt', 'approvedBy', 'updatedAt'])
+          )
+          || (
+            userId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // NexSync Subscribers
+    match /subscribers/{subId} {
+      allow get: if isSignedIn() && isValidId(subId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(subId)
+        && isValidSubscriberMapping(incoming())
+        && incoming().id == subId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(subId)
+        && isValidSubscriberMapping(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['MAC', 'Name', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(subId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Legacy OLT Hardware Devices
+    match /olts/{oltId} {
+      allow get: if isSignedIn() && isValidId(oltId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(oltId)
+        && isValidOlt(incoming())
+        && incoming().id == oltId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(oltId)
+        && isValidOlt(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().ownerId == request.auth.uid
+            && (
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'latencyMs', 'lastPingAt', 'updatedAt'])
+              || incoming().diff(existing()).affectedKeys().hasOnly(['snmpEnabled', 'updatedAt'])
+              || incoming().diff(existing()).affectedKeys().hasOnly(['brand', 'mode', 'name', 'host', 'port', 'proto', 'username', 'location', 'snmpEnabled', 'status', 'latencyMs', 'lastPingAt', 'updatedAt'])
+            )
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(oltId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Real-time ONU Devices
+    match /onus/{onuId} {
+      allow get: if isSignedIn() && isValidId(onuId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(onuId)
+        && isValidOnu(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(onuId)
+        && isValidOnu(incoming())
+        && incoming().key == existing().key
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().ownerId == request.auth.uid
+            && (
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'rx', 'tx', 'distance', 'since', 'seen', 'updatedAt'])
+              || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'onu_id', 'olt', 'pon', 'mac', 'status', 'rx', 'tx', 'distance', 'since', 'seen', 'updatedAt'])
+            )
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(onuId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // ONU Status Ledger (Append-only)
+    match /ledger/{entryId} {
+      allow get: if isSignedIn() && isValidId(entryId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidLedgerEntry(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(entryId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Automated Operational Alerts
+    match /alerts/{alertId} {
+      allow get: if isSignedIn() && isValidId(alertId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(alertId)
+        && isValidAlert(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(alertId)
+        && isValidAlert(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['acknowledged', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(alertId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+  }
+}
